@@ -75,3 +75,22 @@ python -m tools.texel data/selfplay.txt # rewrites engine/params.py
 - Pondering and `stop` support in UCI
 - A small neural-network evaluation trained on engine-labelled positions
 - Load a FEN / PGN in the UI; export the game as PGN
+
+## Tuning log
+
+All matches are 400 games over paired openings; ± is the 95% interval.
+
+| Change | Test | Result |
+|---|---|---|
+| New eval terms, hand-set values, vs v1 | 100 ms/move | +5 ± 32 |
+| Texel, all 806 params, fit to game results | vs hand-set, 100 ms/move | −89 ± 33 |
+| Texel, coarse (50 params), fit to game results | vs hand-set, 4k nodes | −30 ± 33 |
+| Texel, all params, 25% result + 75% search score | vs hand-set, 4k nodes | −1 ± 32 |
+| **Texel, coarse, 25% result + 75% search score** | vs hand-set, 4k nodes | **+34 ± 32** |
+| Same, vs v1 | 100 ms/move | −3 ± 32 |
+
+What this shows: game results from fast self-play are too noisy to tune
+against (the result is usually decided by a blunder long after the
+position), while search scores work. The tuned evaluation knows more
+(+34 Elo at equal node counts), but it is about 2.5x slower per call than
+v1's, and at equal time that cancels the gain. Next lever: evaluation speed.
