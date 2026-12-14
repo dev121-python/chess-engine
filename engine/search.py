@@ -69,6 +69,7 @@ class Searcher:
         self.tt: dict[int, tuple] = {}
         self.nodes = 0
         self.deadline = float("inf")
+        self.node_limit = float("inf")
         self.killers: list[list[Optional[Move]]] = []
         self.history: dict[tuple[str, int], int] = {}
 
@@ -79,12 +80,13 @@ class Searcher:
         board: Board,
         max_depth: int = 64,
         movetime: Optional[float] = None,
+        max_nodes: Optional[int] = None,
         on_info: Optional[Callable[[SearchInfo], None]] = None,
     ) -> SearchResult:
         """Search the position and return the best move found.
 
-        Stops after `max_depth` plies or `movetime` seconds, whichever comes
-        first. Depth 1 is always completed so a legal move is always returned.
+        Stops after `max_depth` plies, `movetime` seconds or roughly
+        `max_nodes` nodes, whichever comes first. Depth 1 is always completed so a legal move is always returned.
         """
         board = board.copy()
         start = time.perf_counter()
@@ -103,6 +105,7 @@ class Searcher:
         for depth in range(1, max_depth + 1):
             # Never let the clock abort depth 1.
             self.deadline = start + movetime if (movetime and depth > 1) else float("inf")
+            self.node_limit = max_nodes if (max_nodes and depth > 1) else float("inf")
             try:
                 score = self._negamax(board, depth, -INF, INF, 0, True)
             except _TimeUp:
@@ -125,7 +128,7 @@ class Searcher:
     # ----------------------------------------------------------- internals
 
     def _check_time(self):
-        if time.perf_counter() > self.deadline:
+        if self.nodes > self.node_limit or time.perf_counter() > self.deadline:
             raise _TimeUp
 
     def _negamax(self, board: Board, depth: int, alpha: int, beta: int, ply: int,
